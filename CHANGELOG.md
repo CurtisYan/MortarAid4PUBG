@@ -103,6 +103,7 @@
 - 帮助页支持在正文、图片和标题区域用鼠标滚轮滚动。
 - 设置写入失败时显示提示，并继续使用原来的设置。
 - 测距结果显示时立即启用 Alt + R，避免刚出结果时按键无效。
+- 修复同时运行多个实例时，不同设置项被旧值覆盖的问题。
 
 #### 优化
 
@@ -111,10 +112,12 @@
 - 中英文 README 保留下载、快捷键、设置及操作指南。原理、参考资料和开发说明移至独立文档。
 - 将 Alt + R 结果保留时长收敛为 5、8、10 或 15 秒，默认 5 秒。
 - 增加 spec 的单文件打包参数，去掉运行时用不到的截图和图像处理依赖。
+- 首页和帮助页以“项目地址”链接 GitHub 仓库，并增加带密码提示的蓝奏云下载入口。
 
 #### 影响文件
 
 - `main.py`
+- `.gitignore`
 - `mortar_tools/settings_store.py`、`mortar_tools/i18n_texts.py`
 - `MortarAid.spec`、`img/github-mark.png`、`img/github-mark.LICENSE.txt`
 - `README.md`、`README.en.md`、`CHANGELOG.md`

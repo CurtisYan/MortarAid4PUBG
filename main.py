@@ -12,7 +12,6 @@ import mortar_tools.calculator as calc
 from mortar_tools.hotkey_state import HotkeyStateMachine
 from mortar_tools.i18n_texts import I18N_TEXTS
 from mortar_tools.settings_store import (
-    AppSettings,
     RESULT_HOLD_SECONDS_OPTIONS,
     load_settings,
     resolve_settings_path,
@@ -33,7 +32,9 @@ class main():
     RESET_TO_MAX_SCROLL_STEPS = 170
     RESET_SCROLL_INTERVAL = 0.002
     ADJUST_SCROLL_INTERVAL = 0.005
-    GITHUB_PROJECT_URL = "https://github.com/CurtisYan/MortarAid4PUBG"
+    PROJECT_URL = "https://github.com/CurtisYan/MortarAid4PUBG"
+    DOWNLOAD_URL = "https://curtisyan.lanzouu.com/b00wo9rdmj"
+    DOWNLOAD_PASSWORD = "1234"
 
     def __init__(self):
         self.title = "Mortar Distance Measurement Tool"
@@ -62,6 +63,8 @@ class main():
         self.help_frame = None
         self.help_canvas = None
         self.github_icon = None
+        self.project_link_var = None
+        self.download_link_var = None
         self.message_label = None
         self.language_var = None
         self.start_interval_var = None
@@ -100,14 +103,8 @@ class main():
         self.title = self.t("window_title")
 
     def persist_settings(self, **changes):
-        values = {
-            "language": self.language,
-            "start_combo_max_interval": self.start_combo_max_interval,
-            "result_hold_seconds": self.result_hold_seconds,
-        }
-        values.update(changes)
         try:
-            save_settings(self.settings_path, AppSettings(**values))
+            save_settings(self.settings_path, **changes)
         except OSError:
             messagebox.showerror(
                 self.t("settings_save_error_title"), self.t("settings_save_error"), parent=self.root
@@ -227,6 +224,10 @@ class main():
         self.root.bind("<Button-4>", self.scroll_help_page)
         self.root.bind("<Button-5>", self.scroll_help_page)
         self.github_icon = self._load_image("github-mark.png")
+        self.project_link_var = tk.StringVar(value=self.t("project_link"))
+        self.download_link_var = tk.StringVar(
+            value=self.t("download_link", password=self.DOWNLOAD_PASSWORD)
+        )
 
         home_card = tk.Frame(
             self.home_frame,
@@ -237,7 +238,7 @@ class main():
             highlightbackground=self.ui_colors["border"],
         )
         home_card.pack(fill="both", expand=True, padx=14, pady=14)
-        self.add_github_link(home_card)
+        self.add_project_links(home_card)
 
         self.message_label = tk.Label(
             home_card,
@@ -255,23 +256,29 @@ class main():
         self.start_interval_var = tk.DoubleVar(value=self.start_combo_max_interval)
         self.result_hold_var = tk.IntVar(value=self.result_hold_seconds)
 
-    def add_github_link(self, parent):
-        tk.Button(
-            parent,
-            text=self.GITHUB_PROJECT_URL,
-            image=self.github_icon,
-            compound="left",
-            command=lambda: webbrowser.open(self.GITHUB_PROJECT_URL),
-            font=("Segoe UI", 10, "underline"),
-            bg=self.ui_colors["surface"],
-            fg=self.ui_colors["accent"],
-            activebackground=self.ui_colors["accent_soft"],
-            activeforeground=self.ui_colors["accent_hover"],
-            relief="flat",
-            padx=4,
-            pady=4,
-            cursor="hand2",
-        ).pack(anchor="w", padx=12, pady=(6, 2))
+    def add_project_links(self, parent):
+        row = tk.Frame(parent, bg=self.ui_colors["surface"])
+        row.pack(fill="x", padx=12, pady=(6, 2))
+        for label, url, icon in (
+            (self.project_link_var, self.PROJECT_URL, self.github_icon),
+            (self.download_link_var, self.DOWNLOAD_URL, None),
+        ):
+            tk.Button(
+                row,
+                textvariable=label,
+                image=icon,
+                compound="left",
+                command=lambda target=url: webbrowser.open(target),
+                font=("Segoe UI", 10, "underline"),
+                bg=self.ui_colors["surface"],
+                fg=self.ui_colors["accent"],
+                activebackground=self.ui_colors["accent_soft"],
+                activeforeground=self.ui_colors["accent_hover"],
+                relief="flat",
+                padx=4,
+                pady=4,
+                cursor="hand2",
+            ).pack(side="left", padx=(0, 8))
 
     def _load_image(self, filename, max_width=640):
         image_path = self._resolve_resource_path("img", filename)
@@ -348,7 +355,7 @@ class main():
             padx=14,
             pady=10,
         ).pack(fill="x")
-        self.add_github_link(title_card)
+        self.add_project_links(title_card)
 
         content_card = tk.Frame(
             shell,
@@ -729,6 +736,9 @@ class main():
         if self.message_label is not None:
             self.message_label.config(font=self.get_ui_font())
             self.message_label.config(text=self.get_info_text())
+        if self.project_link_var is not None:
+            self.project_link_var.set(self.t("project_link"))
+            self.download_link_var.set(self.t("download_link", password=self.DOWNLOAD_PASSWORD))
         if self.current_page == "settings":
             self.build_settings_page()
         if self.current_page == "help":

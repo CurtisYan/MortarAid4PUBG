@@ -1,7 +1,9 @@
+import errno
 import json
 import os
 import sys
 import tempfile
+import time
 from contextlib import suppress
 from dataclasses import dataclass
 from typing import Iterable
@@ -34,29 +36,29 @@ def resolve_settings_path() -> str:
     return _resolve_legacy_settings_path()
 
 
-def load_settings(path: str, allowed_intervals: Iterable[float]) -> AppSettings:
-    settings = AppSettings()
+def _read_settings_data(path: str) -> dict:
     candidate_paths = [path]
     legacy_path = _resolve_legacy_settings_path()
     if legacy_path not in candidate_paths:
         candidate_paths.append(legacy_path)
 
-    selected_path = None
     for candidate in candidate_paths:
-        if os.path.exists(candidate):
-            selected_path = candidate
-            break
+        try:
+            with open(candidate, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            continue
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return {}
+        return data if isinstance(data, dict) else {}
+    return {}
 
-    if selected_path is None:
-        return settings
 
+def load_settings(path: str, allowed_intervals: Iterable[float]) -> AppSettings:
+    settings = AppSettings()
     try:
-        with open(selected_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, json.JSONDecodeError):
-        return settings
-
-    if not isinstance(data, dict):
+        data = _read_settings_data(path)
+    except OSError:
         return settings
 
     lang = data.get("language")
@@ -77,14 +79,39 @@ def load_settings(path: str, allowed_intervals: Iterable[float]) -> AppSettings:
     return settings
 
 
-def save_settings(path: str, settings: AppSettings) -> None:
-    data = {
-        "language": settings.language,
-        "start_combo_max_interval": settings.start_combo_max_interval,
-        "result_hold_seconds": settings.result_hold_seconds,
-    }
-    directory = os.path.dirname(os.path.abspath(path))
+def _lock_settings_file(file_descriptor: int) -> None:
+    if sys.platform == "win32":
+        import msvcrt
+
+        deadline = time.monotonic() + 1
+        while True:
+            try:
+                msvcrt.locking(file_descriptor, msvcrt.LK_NBLCK, 1)
+                return
+            except OSError as error:
+                if error.errno not in (errno.EACCES, errno.EAGAIN) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.02)
+    else:
+        import fcntl
+
+        fcntl.flock(file_descriptor, fcntl.LOCK_EX)
+
+
+def save_settings(path: str, **changes) -> None:
+    path = os.path.abspath(path)
+    directory = os.path.dirname(path)
     os.makedirs(directory, exist_ok=True)
+    # Keep the lock on a separate file so replacing the settings file does not release it.
+    with open(path + ".lock", "a+b") as lock_file:
+        lock_file.seek(0)
+        _lock_settings_file(lock_file.fileno())
+        data = _read_settings_data(path)
+        data.update(changes)
+        _write_settings_data(path, directory, data)
+
+
+def _write_settings_data(path: str, directory: str, data: dict) -> None:
     temp_path = None
     try:
         with tempfile.NamedTemporaryFile(
