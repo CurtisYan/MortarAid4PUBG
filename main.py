@@ -1,4 +1,5 @@
 import ctypes
+import math
 import os
 import sys
 import tkinter as tk
@@ -877,17 +878,14 @@ class main():
         self.apply_auto_scroll_to_last_solution()
 
     def apply_auto_scroll_to_last_solution(self):
-        if self.last_solution_value is None:
+        scroll_plan = self._get_scroll_plan_from_solution(self.last_solution_value)
+        if scroll_plan is None:
             return
 
         # Hard reset wheel state: scroll down enough times to clamp mortar scale to 700.
         for _ in range(self.RESET_TO_MAX_SCROLL_STEPS):
             mouse.wheel(-1)
             time.sleep(self.RESET_SCROLL_INTERVAL)
-
-        scroll_plan = self._get_scroll_plan_from_solution(self.last_solution_value)
-        if scroll_plan is None:
-            return
 
         full_steps, fractional_step = scroll_plan
         if full_steps <= 0 and fractional_step <= 0:
@@ -906,7 +904,7 @@ class main():
             return None
 
         value = float(value)
-        if value <= 0:
+        if not math.isfinite(value) or value <= 0:
             return None
 
         rounded_value = int(round(value))
@@ -980,6 +978,13 @@ class main():
         if point1 is None:
             return "reset"
 
+        while point2 == point1:
+            point2 = self._get_step_point(window, label, self.t("step_scale_distinct"))
+            if point2 is self.exit_signal:
+                return "exit"
+            if point2 is None:
+                return "reset"
+
         # calculate scale factor
         calculator.set_scale_factor(point1, point2)
 
@@ -1008,7 +1013,10 @@ class main():
         result = calculator.solve(calculator.evelation_angle, calculator.horizontal_distance)
         self.last_solution_value = result
         self.adjust_deadline = time.monotonic() + self.result_hold_seconds
-        self._set_overlay_text(window, label, "distance_value", value=result)
+        if math.isfinite(result) and result > 0:
+            self._set_overlay_text(window, label, "distance_value", value=result)
+        else:
+            self._set_overlay_text(window, label, "distance_unavailable")
 
         return "done"
     

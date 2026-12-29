@@ -2,7 +2,9 @@
 
 A PUBG mortar ranging tool that uses the map scale and corrects for in-game elevation differences. For technical discussion and entertainment.
 
-[Download for Windows](https://github.com/CurtisYan/MortarAid4PUBG/releases/latest) · [中文](README.md)
+[Download 1 (Lanzou, password: 1234)](https://curtisyan.lanzouu.com/b00wo9rdmj) · [Download 2 (GitHub Releases)](https://github.com/CurtisYan/MortarAid4PUBG/releases/latest)
+
+[Ranging theory and references](docs/theory.en.md) · [Build and development](docs/development.en.md) · [中文](README.md)
 
 ## Shortcuts
 
@@ -27,5 +29,3 @@ If the shortcuts fail to register, try right-clicking the app icon and choosing 
 3. Mount the mortar in the game and press `Tab` or `Esc` to show the cursor. Mark the target icon on screen. When the result appears, press `Alt + R` to apply it.
 
    ![Marking the in-game target icon](img/guide-step2.png)
-
-[Ranging theory and references](docs/theory.en.md) · [Build and development](docs/development.en.md)
