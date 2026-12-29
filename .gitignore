@@ -4,3 +4,4 @@ dist
 .venv
 .conda
 settings.json
+settings.json.lock

@@ -2,7 +2,9 @@
 
 A PUBG mortar ranging tool that uses the map scale and corrects for in-game elevation differences. For technical discussion and entertainment.
 
-[Download for Windows](https://github.com/CurtisYan/MortarAid4PUBG/releases/latest) · [中文](README.md)
+[Download 1 (Lanzou, password: 1234)](https://curtisyan.lanzouu.com/b00wo9rdmj) · [Download 2 (GitHub Releases)](https://github.com/CurtisYan/MortarAid4PUBG/releases/latest)
+
+[Ranging theory and references](docs/theory.en.md) · [Build and development](docs/development.en.md) · [中文](README.md)
 
 ## Shortcuts
 
@@ -13,7 +15,7 @@ A PUBG mortar ranging tool that uses the map scale and corrects for in-game elev
 | `Alt + right mouse button` | Restart marking |
 | `Alt + R` | Automatically set the in-game mortar scale while the result is visible |
 
-Open **Settings** to change the language, the Alt + Q trigger window (0.3, 0.5, or 0.8 seconds), or the Alt + R result window (1–60 seconds, default 5). The last setting controls both how long the result stays visible and how long Alt + R is available. Changes are saved automatically.
+Open **Settings** to change the language, the Alt + Q trigger window (0.3, 0.5, or 0.8 seconds), or the Alt + R result window (5, 8, 10, or 15 seconds, default 5). The last setting controls both how long the result stays visible and how long Alt + R is available. Changes are saved automatically.
 
 If the shortcuts fail to register, try right-clicking the app icon and choosing **Run as administrator**.
 
@@ -27,5 +29,3 @@ If the shortcuts fail to register, try right-clicking the app icon and choosing 
 3. Mount the mortar in the game and press `Tab` or `Esc` to show the cursor. Mark the target icon on screen. When the result appears, press `Alt + R` to apply it.
 
    ![Marking the in-game target icon](img/guide-step2.png)
-
-[Ranging theory and references](docs/theory.en.md) · [Build and development](docs/development.en.md)

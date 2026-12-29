@@ -4,10 +4,10 @@
 
 ## Windows builds
 
-Install the dependencies from `requirements.txt` and PyInstaller. Run the commands from the repository root. The default release is a single EXE.
+Install the dependencies from `requirements.txt` and PyInstaller. Run the commands from the repository root. The standalone EXE is built at `dist\MortarAid.exe`.
 
 ```bash
-python.exe -m PyInstaller --clean --noconfirm --onefile --windowed --uac-admin --name MortarAid --icon img\icon.ico --add-data "img;img" main.py
+python.exe -m PyInstaller --clean --noconfirm MortarAid.spec -- --onefile
 ```
 
 For an onedir build, use the spec file and compress the output directory.
@@ -56,7 +56,7 @@ Compress-Archive -Path .\dist\MortarAid\* -DestinationPath .\dist\MortarAid-win6
 
 ### 5) Quick Adjust in Result Window (Alt + R)
 
-- The result is visible for `result_hold_seconds` (1–60 seconds, default 5).
+- The result is visible for `result_hold_seconds` (5, 8, 10, or 15 seconds, default 5).
 - Press `Alt + R` while the result is visible to auto-scroll.
 - Auto-scroll resets to 700 first, then scrolls to target scale.
 

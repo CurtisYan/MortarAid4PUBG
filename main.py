@@ -1,8 +1,9 @@
 import ctypes
+import math
 import os
 import sys
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 import webbrowser
 import pyautogui
 import time
@@ -12,8 +13,7 @@ import mortar_tools.calculator as calc
 from mortar_tools.hotkey_state import HotkeyStateMachine
 from mortar_tools.i18n_texts import I18N_TEXTS
 from mortar_tools.settings_store import (
-    AppSettings,
-    RESULT_HOLD_SECONDS_RANGE,
+    RESULT_HOLD_SECONDS_OPTIONS,
     load_settings,
     resolve_settings_path,
     save_settings,
@@ -33,7 +33,9 @@ class main():
     RESET_TO_MAX_SCROLL_STEPS = 170
     RESET_SCROLL_INTERVAL = 0.002
     ADJUST_SCROLL_INTERVAL = 0.005
-    GITHUB_PROJECT_URL = "https://github.com/CurtisYan/MortarAid4PUBG"
+    PROJECT_URL = "https://github.com/CurtisYan/MortarAid4PUBG"
+    DOWNLOAD_URL = "https://curtisyan.lanzouu.com/b00wo9rdmj"
+    DOWNLOAD_PASSWORD = "1234"
 
     def __init__(self):
         self.title = "Mortar Distance Measurement Tool"
@@ -62,6 +64,8 @@ class main():
         self.help_frame = None
         self.help_canvas = None
         self.github_icon = None
+        self.project_link_var = None
+        self.download_link_var = None
         self.message_label = None
         self.language_var = None
         self.start_interval_var = None
@@ -99,15 +103,15 @@ class main():
         self.hotkey_state.set_start_combo_max_interval(self.start_combo_max_interval)
         self.title = self.t("window_title")
 
-    def persist_settings(self):
-        save_settings(
-            self.settings_path,
-            AppSettings(
-                language=self.language,
-                start_combo_max_interval=self.start_combo_max_interval,
-                result_hold_seconds=self.result_hold_seconds,
-            ),
-        )
+    def persist_settings(self, **changes):
+        try:
+            save_settings(self.settings_path, **changes)
+        except OSError:
+            messagebox.showerror(
+                self.t("settings_save_error_title"), self.t("settings_save_error"), parent=self.root
+            )
+            return False
+        return True
 
     def t(self, key, **kwargs):
         text = self.i18n[self.language][key]
@@ -185,9 +189,12 @@ class main():
     def set_language(self, lang):
         if lang not in self.i18n:
             return
+        if not self.persist_settings(language=lang):
+            if self.language_var is not None:
+                self.language_var.set(self.language)
+            return
         self.language = lang
         self.title = self.t("window_title")
-        self.persist_settings()
         self.refresh_ui_texts()
 
     def create_menu(self):
@@ -218,6 +225,10 @@ class main():
         self.root.bind("<Button-4>", self.scroll_help_page)
         self.root.bind("<Button-5>", self.scroll_help_page)
         self.github_icon = self._load_image("github-mark.png")
+        self.project_link_var = tk.StringVar(value=self.t("project_link"))
+        self.download_link_var = tk.StringVar(
+            value=self.t("download_link", password=self.DOWNLOAD_PASSWORD)
+        )
 
         home_card = tk.Frame(
             self.home_frame,
@@ -228,7 +239,7 @@ class main():
             highlightbackground=self.ui_colors["border"],
         )
         home_card.pack(fill="both", expand=True, padx=14, pady=14)
-        self.add_github_link(home_card)
+        self.add_project_links(home_card)
 
         self.message_label = tk.Label(
             home_card,
@@ -246,23 +257,29 @@ class main():
         self.start_interval_var = tk.DoubleVar(value=self.start_combo_max_interval)
         self.result_hold_var = tk.IntVar(value=self.result_hold_seconds)
 
-    def add_github_link(self, parent):
-        tk.Button(
-            parent,
-            text=self.GITHUB_PROJECT_URL,
-            image=self.github_icon,
-            compound="left",
-            command=lambda: webbrowser.open(self.GITHUB_PROJECT_URL),
-            font=("Segoe UI", 10, "underline"),
-            bg=self.ui_colors["surface"],
-            fg=self.ui_colors["accent"],
-            activebackground=self.ui_colors["accent_soft"],
-            activeforeground=self.ui_colors["accent_hover"],
-            relief="flat",
-            padx=4,
-            pady=4,
-            cursor="hand2",
-        ).pack(anchor="w", padx=12, pady=(6, 2))
+    def add_project_links(self, parent):
+        row = tk.Frame(parent, bg=self.ui_colors["surface"])
+        row.pack(fill="x", padx=12, pady=(6, 2))
+        for label, url, icon in (
+            (self.project_link_var, self.PROJECT_URL, self.github_icon),
+            (self.download_link_var, self.DOWNLOAD_URL, None),
+        ):
+            tk.Button(
+                row,
+                textvariable=label,
+                image=icon,
+                compound="left",
+                command=lambda target=url: webbrowser.open(target),
+                font=("Segoe UI", 10, "underline"),
+                bg=self.ui_colors["surface"],
+                fg=self.ui_colors["accent"],
+                activebackground=self.ui_colors["accent_soft"],
+                activeforeground=self.ui_colors["accent_hover"],
+                relief="flat",
+                padx=4,
+                pady=4,
+                cursor="hand2",
+            ).pack(side="left", padx=(0, 8))
 
     def _load_image(self, filename, max_width=640):
         image_path = self._resolve_resource_path("img", filename)
@@ -339,7 +356,7 @@ class main():
             padx=14,
             pady=10,
         ).pack(fill="x")
-        self.add_github_link(title_card)
+        self.add_project_links(title_card)
 
         content_card = tk.Frame(
             shell,
@@ -619,7 +636,7 @@ class main():
         duration_select = ttk.Combobox(
             result_card,
             textvariable=self.result_hold_var,
-            values=tuple(RESULT_HOLD_SECONDS_RANGE),
+            values=RESULT_HOLD_SECONDS_OPTIONS,
             state="readonly",
             font=body_font,
             width=4,
@@ -691,9 +708,12 @@ class main():
         value = float(value)
         if value not in self.start_combo_options:
             return
+        if not self.persist_settings(start_combo_max_interval=value):
+            if self.start_interval_var is not None:
+                self.start_interval_var.set(self.start_combo_max_interval)
+            return
         self.start_combo_max_interval = value
         self.hotkey_state.set_start_combo_max_interval(value)
-        self.persist_settings()
         self.refresh_ui_texts()
 
     def toggle_trigger_help(self):
@@ -703,8 +723,11 @@ class main():
             self.update_window_size_for_page()
 
     def set_result_hold_seconds(self, _event):
-        self.result_hold_seconds = self.result_hold_var.get()
-        self.persist_settings()
+        seconds = self.result_hold_var.get()
+        if seconds not in RESULT_HOLD_SECONDS_OPTIONS or not self.persist_settings(result_hold_seconds=seconds):
+            self.result_hold_var.set(self.result_hold_seconds)
+            return
+        self.result_hold_seconds = seconds
         self.message_label.config(text=self.get_info_text())
 
     def refresh_ui_texts(self):
@@ -714,6 +737,9 @@ class main():
         if self.message_label is not None:
             self.message_label.config(font=self.get_ui_font())
             self.message_label.config(text=self.get_info_text())
+        if self.project_link_var is not None:
+            self.project_link_var.set(self.t("project_link"))
+            self.download_link_var.set(self.t("download_link", password=self.DOWNLOAD_PASSWORD))
         if self.current_page == "settings":
             self.build_settings_page()
         if self.current_page == "help":
@@ -852,17 +878,14 @@ class main():
         self.apply_auto_scroll_to_last_solution()
 
     def apply_auto_scroll_to_last_solution(self):
-        if self.last_solution_value is None:
+        scroll_plan = self._get_scroll_plan_from_solution(self.last_solution_value)
+        if scroll_plan is None:
             return
 
         # Hard reset wheel state: scroll down enough times to clamp mortar scale to 700.
         for _ in range(self.RESET_TO_MAX_SCROLL_STEPS):
             mouse.wheel(-1)
             time.sleep(self.RESET_SCROLL_INTERVAL)
-
-        scroll_plan = self._get_scroll_plan_from_solution(self.last_solution_value)
-        if scroll_plan is None:
-            return
 
         full_steps, fractional_step = scroll_plan
         if full_steps <= 0 and fractional_step <= 0:
@@ -881,7 +904,7 @@ class main():
             return None
 
         value = float(value)
-        if value <= 0:
+        if not math.isfinite(value) or value <= 0:
             return None
 
         rounded_value = int(round(value))
@@ -955,6 +978,13 @@ class main():
         if point1 is None:
             return "reset"
 
+        while point2 == point1:
+            point2 = self._get_step_point(window, label, self.t("step_scale_distinct"))
+            if point2 is self.exit_signal:
+                return "exit"
+            if point2 is None:
+                return "reset"
+
         # calculate scale factor
         calculator.set_scale_factor(point1, point2)
 
@@ -980,14 +1010,13 @@ class main():
         self._set_overlay_text(window, label, "elevation_value", value=calculator.get_evelation_angle(point))
 
         # calculate final distance
-        self._set_overlay_text(
-            window,
-            label,
-            "distance_value",
-            value=calculator.solve(calculator.evelation_angle, calculator.horizontal_distance),
-        )
-        self.last_solution_value = calculator.result
+        result = calculator.solve(calculator.evelation_angle, calculator.horizontal_distance)
+        self.last_solution_value = result
         self.adjust_deadline = time.monotonic() + self.result_hold_seconds
+        if math.isfinite(result) and result > 0:
+            self._set_overlay_text(window, label, "distance_value", value=result)
+        else:
+            self._set_overlay_text(window, label, "distance_unavailable")
 
         return "done"
     
