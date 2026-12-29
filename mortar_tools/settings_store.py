@@ -5,10 +5,14 @@ from dataclasses import dataclass
 from typing import Iterable
 
 
+RESULT_HOLD_SECONDS_RANGE = range(1, 61)
+
+
 @dataclass
 class AppSettings:
     language: str = "en"
     start_combo_max_interval: float = 0.5
+    result_hold_seconds: int = 5
 
 
 def _resolve_legacy_settings_path() -> str:
@@ -50,6 +54,9 @@ def load_settings(path: str, allowed_intervals: Iterable[float]) -> AppSettings:
     except (OSError, json.JSONDecodeError):
         return settings
 
+    if not isinstance(data, dict):
+        return settings
+
     lang = data.get("language")
     if isinstance(lang, str):
         settings.language = lang
@@ -61,6 +68,10 @@ def load_settings(path: str, allowed_intervals: Iterable[float]) -> AppSettings:
                 settings.start_combo_max_interval = float(option)
                 break
 
+    seconds = data.get("result_hold_seconds")
+    if type(seconds) is int and seconds in RESULT_HOLD_SECONDS_RANGE:
+        settings.result_hold_seconds = seconds
+
     return settings
 
 
@@ -68,6 +79,7 @@ def save_settings(path: str, settings: AppSettings) -> None:
     data = {
         "language": settings.language,
         "start_combo_max_interval": settings.start_combo_max_interval,
+        "result_hold_seconds": settings.result_hold_seconds,
     }
     try:
         directory = os.path.dirname(path)

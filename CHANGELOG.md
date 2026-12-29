@@ -4,7 +4,7 @@
 
 ## 统计
 
-- 累计记录天数：2
+- 累计记录天数：3
 
 ## 记录规则
 
@@ -90,6 +90,31 @@
 - README.md
 - README.en.md
 - CHANGELOG.md
+
+## 2026-12-30 日修改
+
+#### 新增
+
+- 首页和帮助页顶部显示 GitHub 图标及可点击的项目地址。
+- 设置页可将结果窗口及 Alt + R 的有效时间设为 1–60 秒，默认 5 秒，选定后自动保存。
+
+#### 修复
+
+- 帮助页支持在正文、图片和标题区域用鼠标滚轮滚动。
+
+#### 优化
+
+- 自动调距快捷键改为 Alt + R。
+- 设置页的触发窗口按钮改为“说明”。
+- 中英文 README 保留下载、快捷键、设置及操作指南。原理、参考资料和开发说明移至独立文档。
+
+#### 影响文件
+
+- `main.py`
+- `mortar_tools/settings_store.py`、`mortar_tools/i18n_texts.py`
+- `MortarAid.spec`、`img/github-mark.png`、`img/github-mark.LICENSE.txt`
+- `README.md`、`README.en.md`、`CHANGELOG.md`
+- `docs/theory.md`、`docs/theory.en.md`、`docs/development.md`、`docs/development.en.md`
 
 ---
 

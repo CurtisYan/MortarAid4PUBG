@@ -49,6 +49,8 @@ a = Analysis(
     datas=[
         ('img\\guide-step1.png', 'img'),
         ('img\\guide-step2.png', 'img'),
+        ('img\\github-mark.png', 'img'),
+        ('img\\github-mark.LICENSE.txt', 'img'),
         ('img\\icon.ico', 'img'),
     ],
     hiddenimports=[],
