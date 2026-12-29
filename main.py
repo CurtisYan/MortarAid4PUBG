@@ -2,7 +2,8 @@ import ctypes
 import os
 import sys
 import tkinter as tk
-import tkinter.font as tkfont
+from tkinter import ttk
+import webbrowser
 import pyautogui
 import time
 import mouse
@@ -10,7 +11,13 @@ import keyboard
 import mortar_tools.calculator as calc
 from mortar_tools.hotkey_state import HotkeyStateMachine
 from mortar_tools.i18n_texts import I18N_TEXTS
-from mortar_tools.settings_store import AppSettings, load_settings, resolve_settings_path, save_settings
+from mortar_tools.settings_store import (
+    AppSettings,
+    RESULT_HOLD_SECONDS_RANGE,
+    load_settings,
+    resolve_settings_path,
+    save_settings,
+)
 
 class main():
     PJP_SCALE = (
@@ -26,7 +33,7 @@ class main():
     RESET_TO_MAX_SCROLL_STEPS = 170
     RESET_SCROLL_INTERVAL = 0.002
     ADJUST_SCROLL_INTERVAL = 0.005
-    RESULT_HOLD_SECONDS = 5
+    GITHUB_PROJECT_URL = "https://github.com/CurtisYan/MortarAid4PUBG"
 
     def __init__(self):
         self.title = "Mortar Distance Measurement Tool"
@@ -53,19 +60,22 @@ class main():
         self.home_frame = None
         self.settings_frame = None
         self.help_frame = None
+        self.help_canvas = None
+        self.github_icon = None
         self.message_label = None
         self.language_var = None
         self.start_interval_var = None
+        self.result_hold_var = None
         self.help_images = []
         self.settings_path = resolve_settings_path()
         self.i18n = I18N_TEXTS
         self.use_windows_key_polling = sys.platform == "win32"
         self.prev_alt_down = False
         self.prev_q_down = False
-        self.prev_r_down = False
+        self.prev_adjust_combo_down = False
         self.trigger_help_visible = False
         self.last_solution_value = None
-        self.r_trigger_deadline = 0.0
+        self.adjust_deadline = 0.0
         self.pjp_scroll_sequence = tuple(reversed(self.PJP_SCALE))
         self.ui_colors = {
             "bg": "#f2f5fa",
@@ -85,6 +95,7 @@ class main():
         if settings.language in self.i18n:
             self.language = settings.language
         self.start_combo_max_interval = settings.start_combo_max_interval
+        self.result_hold_seconds = settings.result_hold_seconds
         self.hotkey_state.set_start_combo_max_interval(self.start_combo_max_interval)
         self.title = self.t("window_title")
 
@@ -94,6 +105,7 @@ class main():
             AppSettings(
                 language=self.language,
                 start_combo_max_interval=self.start_combo_max_interval,
+                result_hold_seconds=self.result_hold_seconds,
             ),
         )
 
@@ -109,20 +121,12 @@ class main():
         return ("Consolas", 12)
 
     def fit_window_to_content(self):
-        if self.root is None or self.message_label is None:
+        if self.root is None or self.home_frame is None:
             return
 
-        text = self.get_info_text()
-        lines = text.splitlines()
-        if not lines:
-            lines = [""]
-
-        font = tkfont.Font(font=self.message_label.cget("font"))
-        max_text_width = max(font.measure(line) for line in lines)
-        lines_height = font.metrics("linespace") * len(lines)
-
-        width = max(360, max_text_width + 36)
-        height = max(220, lines_height + 90)
+        self.root.update_idletasks()
+        width = max(360, self.home_frame.winfo_reqwidth())
+        height = max(220, self.home_frame.winfo_reqheight())
 
         self.root.geometry(f"{width}x{height}")
         self.root.minsize(width, height)
@@ -146,7 +150,7 @@ class main():
             height = min(height, max_height)
 
             self.root.geometry(f"{width}x{height}")
-            self.root.minsize(base_width, base_height)
+            self.root.minsize(base_width, height)
             return
 
         if self.current_page == "help":
@@ -173,9 +177,9 @@ class main():
         return (
             f"{self.t('control_title')}\n"
             f"{self.t('control_start')}\n"
-            f"{self.t('control_point')}\n\n"
+            f"{self.t('control_point')}\n"
             f"{self.t('control_reset')}\n"
-            f"{self.t('control_adjust_r')}\n\n"
+            f"{self.t('control_adjust_r', seconds=self.result_hold_seconds)}"
         )
 
     def set_language(self, lang):
@@ -210,6 +214,10 @@ class main():
         self.home_frame = tk.Frame(self.content_frame, bg=self.ui_colors["bg"])
         self.settings_frame = tk.Frame(self.content_frame, bg=self.ui_colors["bg"])
         self.help_frame = tk.Frame(self.content_frame, bg=self.ui_colors["bg"])
+        self.root.bind("<MouseWheel>", self.scroll_help_page)
+        self.root.bind("<Button-4>", self.scroll_help_page)
+        self.root.bind("<Button-5>", self.scroll_help_page)
+        self.github_icon = self._load_image("github-mark.png")
 
         home_card = tk.Frame(
             self.home_frame,
@@ -220,6 +228,7 @@ class main():
             highlightbackground=self.ui_colors["border"],
         )
         home_card.pack(fill="both", expand=True, padx=14, pady=14)
+        self.add_github_link(home_card)
 
         self.message_label = tk.Label(
             home_card,
@@ -235,8 +244,27 @@ class main():
 
         self.language_var = tk.StringVar(value=self.language)
         self.start_interval_var = tk.DoubleVar(value=self.start_combo_max_interval)
+        self.result_hold_var = tk.IntVar(value=self.result_hold_seconds)
 
-    def _load_help_image(self, filename, max_width=640):
+    def add_github_link(self, parent):
+        tk.Button(
+            parent,
+            text=self.GITHUB_PROJECT_URL,
+            image=self.github_icon,
+            compound="left",
+            command=lambda: webbrowser.open(self.GITHUB_PROJECT_URL),
+            font=("Segoe UI", 10, "underline"),
+            bg=self.ui_colors["surface"],
+            fg=self.ui_colors["accent"],
+            activebackground=self.ui_colors["accent_soft"],
+            activeforeground=self.ui_colors["accent_hover"],
+            relief="flat",
+            padx=4,
+            pady=4,
+            cursor="hand2",
+        ).pack(anchor="w", padx=12, pady=(6, 2))
+
+    def _load_image(self, filename, max_width=640):
         image_path = self._resolve_resource_path("img", filename)
         if not os.path.exists(image_path):
             return None
@@ -259,6 +287,21 @@ class main():
         if base_dir:
             return os.path.join(base_dir, *parts)
         return os.path.join(os.path.dirname(os.path.abspath(__file__)), *parts)
+
+    def scroll_help_page(self, event):
+        if self.current_page != "help" or self.help_canvas is None:
+            return
+
+        if event.num == 4:
+            pixels = -40
+        elif event.num == 5:
+            pixels = 40
+        elif sys.platform == "darwin":
+            pixels = -event.delta
+        else:
+            pixels = -round(event.delta / 3)
+        self.help_canvas.yview_scroll(pixels, "units")
+        return "break"
 
     def build_help_page(self):
         if self.help_frame is None:
@@ -296,6 +339,7 @@ class main():
             padx=14,
             pady=10,
         ).pack(fill="x")
+        self.add_github_link(title_card)
 
         content_card = tk.Frame(
             shell,
@@ -312,7 +356,9 @@ class main():
             bg=self.ui_colors["surface"],
             highlightthickness=0,
             bd=0,
+            yscrollincrement=1,
         )
+        self.help_canvas = canvas
         scrollbar = tk.Scrollbar(content_card, orient="vertical", command=canvas.yview)
         canvas.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
@@ -343,7 +389,7 @@ class main():
             ).pack(fill="x", padx=12, pady=pady)
 
         def add_image(filename):
-            img = self._load_help_image(filename)
+            img = self._load_image(filename)
             if img is None:
                 return
             self.help_images.append(img)
@@ -352,11 +398,12 @@ class main():
         add_text(self.t("help_line_start"))
         add_text(self.t("help_line_point"))
         add_text(self.t("help_line_reset"))
-        add_text(self.t("help_line_r"), pady=(0, 10))
+        add_text(self.t("help_line_r", seconds=self.result_hold_seconds), pady=(0, 10))
         add_text(self.t("help_line_settings"), pady=(0, 8))
         add_text(self.t("help_line_config"), font=subtitle_font)
         add_text(self.t("help_line_config_lang"))
-        add_text(self.t("help_line_config_trigger"), pady=(0, 10))
+        add_text(self.t("help_line_config_trigger"))
+        add_text(self.t("help_line_config_result_hold"), pady=(0, 10))
         add_text(self.t("help_line_note"), fg=self.ui_colors["muted"], pady=(0, 12))
         add_text(self.t("help_step_group_12"), font=subtitle_font)
         add_text(self.t("help_step_1"), pady=(0, 4))
@@ -551,6 +598,42 @@ class main():
                 pady=9,
             ).pack(fill="x")
 
+        result_card = tk.Frame(
+            content_area,
+            bg=self.ui_colors["surface"],
+            relief="flat",
+            bd=1,
+            highlightthickness=1,
+            highlightbackground=self.ui_colors["border"],
+            padx=12,
+            pady=10,
+        )
+        result_card.pack(fill="x", pady=(0, 10))
+        tk.Label(
+            result_card,
+            text=self.t("menu_result_hold"),
+            font=section_title_font,
+            fg=self.ui_colors["title"],
+            bg=self.ui_colors["surface"],
+        ).pack(side="left")
+        duration_select = ttk.Combobox(
+            result_card,
+            textvariable=self.result_hold_var,
+            values=tuple(RESULT_HOLD_SECONDS_RANGE),
+            state="readonly",
+            font=body_font,
+            width=4,
+        )
+        duration_select.pack(side="left", padx=(12, 4))
+        duration_select.bind("<<ComboboxSelected>>", self.set_result_hold_seconds)
+        tk.Label(
+            result_card,
+            text=self.t("result_hold_unit"),
+            font=body_font,
+            fg=self.ui_colors["text"],
+            bg=self.ui_colors["surface"],
+        ).pack(side="left")
+
         back_button = tk.Button(
             footer,
             text=self.t("settings_back"),
@@ -618,6 +701,11 @@ class main():
         if self.current_page == "settings":
             self.build_settings_page()
             self.update_window_size_for_page()
+
+    def set_result_hold_seconds(self, _event):
+        self.result_hold_seconds = self.result_hold_var.get()
+        self.persist_settings()
+        self.message_label.config(text=self.get_info_text())
 
     def refresh_ui_texts(self):
         if self.root is not None:
@@ -716,7 +804,7 @@ class main():
         if self.use_windows_key_polling:
             alt_down = self._is_vk_down(0x12)
             q_down = self._is_vk_down(ord("Q"))
-            r_down = self._is_vk_down(ord("R"))
+            adjust_combo_down = alt_down and self._is_vk_down(ord("R"))
 
             if alt_down and not self.prev_alt_down:
                 self.on_alt_press(None)
@@ -728,12 +816,12 @@ class main():
             elif self.prev_q_down and not q_down:
                 self.on_q_release(None)
 
-            if r_down and not self.prev_r_down:
-                self.on_r_press(None)
+            if adjust_combo_down and not self.prev_adjust_combo_down:
+                self.on_adjust_hotkey()
 
             self.prev_alt_down = alt_down
             self.prev_q_down = q_down
-            self.prev_r_down = r_down
+            self.prev_adjust_combo_down = adjust_combo_down
 
         if self.root is not None:
             self.root.after(15, self.poll_global_hotkeys)
@@ -758,8 +846,8 @@ class main():
     def on_q_release(self, _event):
         self.hotkey_state.on_q_release()
 
-    def on_r_press(self, _event):
-        if time.monotonic() > self.r_trigger_deadline:
+    def on_adjust_hotkey(self):
+        if time.monotonic() >= self.adjust_deadline:
             return
         self.apply_auto_scroll_to_last_solution()
 
@@ -899,7 +987,7 @@ class main():
             value=calculator.solve(calculator.evelation_angle, calculator.horizontal_distance),
         )
         self.last_solution_value = calculator.result
-        self.r_trigger_deadline = time.monotonic() + self.RESULT_HOLD_SECONDS
+        self.adjust_deadline = time.monotonic() + self.result_hold_seconds
 
         return "done"
     
@@ -910,7 +998,7 @@ class main():
 
         self.is_measuring = True
         self.last_solution_value = None
-        self.r_trigger_deadline = 0.0
+        self.adjust_deadline = 0.0
         self.hotkey_state.enter_measurement()
         window, label = self.create_static_window()
 
@@ -918,7 +1006,7 @@ class main():
             while True:
                 self.reset_requested = False
                 self.last_solution_value = None
-                self.r_trigger_deadline = 0.0
+                self.adjust_deadline = 0.0
                 status = self._run_measurement_once(window, label)
 
                 if status == "exit":
@@ -934,7 +1022,7 @@ class main():
                         break
                     continue
 
-                if self.wait_with_ui(self.RESULT_HOLD_SECONDS, allow_exit=True) == "exit":
+                if self.wait_with_ui(self.adjust_deadline - time.monotonic(), allow_exit=True) == "exit":
                     window.withdraw()
                     window.update_idletasks()
                     break
@@ -943,7 +1031,7 @@ class main():
             self.reset_requested = False
             self.is_measuring = False
             self.last_solution_value = None
-            self.r_trigger_deadline = 0.0
+            self.adjust_deadline = 0.0
             self.hotkey_state.reset_exit_window()
             window.destroy()
 
@@ -952,14 +1040,14 @@ class main():
         if self.use_windows_key_polling:
             self.prev_alt_down = self._is_vk_down(0x12)
             self.prev_q_down = self._is_vk_down(ord("Q"))
-            self.prev_r_down = self._is_vk_down(ord("R"))
+            self.prev_adjust_combo_down = self.prev_alt_down and self._is_vk_down(ord("R"))
         else:
             keyboard.add_hotkey(self.reset_hotkey, self.request_reset)
             keyboard.on_press_key(self.point_modifier, self.on_alt_press)
             keyboard.on_release_key(self.point_modifier, self.on_alt_release)
             keyboard.on_press_key("q", self.on_q_press)
             keyboard.on_release_key("q", self.on_q_release)
-            keyboard.on_press_key("r", self.on_r_press)
+            keyboard.add_hotkey("alt+r", self.on_adjust_hotkey)
 
         # create UI
         self.root = tk.Tk()
