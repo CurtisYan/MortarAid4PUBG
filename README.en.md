@@ -13,7 +13,7 @@ A PUBG mortar ranging tool that uses the map scale and corrects for in-game elev
 | `Alt + right mouse button` | Restart marking |
 | `Alt + R` | Automatically set the in-game mortar scale while the result is visible |
 
-Open **Settings** to change the language, the Alt + Q trigger window (0.3, 0.5, or 0.8 seconds), or the Alt + R result window (1–60 seconds, default 5). The last setting controls both how long the result stays visible and how long Alt + R is available. Changes are saved automatically.
+Open **Settings** to change the language, the Alt + Q trigger window (0.3, 0.5, or 0.8 seconds), or the Alt + R result window (5, 8, 10, or 15 seconds, default 5). The last setting controls both how long the result stays visible and how long Alt + R is available. Changes are saved automatically.
 
 If the shortcuts fail to register, try right-clicking the app icon and choosing **Run as administrator**.
 

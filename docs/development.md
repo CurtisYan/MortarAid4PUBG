@@ -4,10 +4,10 @@
 
 ## Windows 打包
 
-在仓库根目录安装 `requirements.txt` 中的依赖和 PyInstaller。默认发布为单文件 EXE。
+在仓库根目录安装 `requirements.txt` 中的依赖和 PyInstaller。单文件 EXE 位于 `dist\MortarAid.exe`。
 
 ```bash
-python.exe -m PyInstaller --clean --noconfirm --onefile --windowed --uac-admin --name MortarAid --icon img\icon.ico --add-data "img;img" main.py
+python.exe -m PyInstaller --clean --noconfirm MortarAid.spec -- --onefile
 ```
 
 也可用 spec 生成 onedir 目录，再压缩发布。
@@ -58,7 +58,7 @@ Compress-Archive -Path .\dist\MortarAid\* -DestinationPath .\dist\MortarAid-win6
 
 ### 5) 结果窗口内快速调距（Alt + R）
 
-- 最终距离计算完成后，结果窗口显示 `result_hold_seconds` 秒（1–60 秒，默认 5 秒）。
+- 最终距离计算完成后，结果窗口显示 `result_hold_seconds` 秒（5、8、10 或 15 秒，默认 5 秒）。
 - 结果显示期间按 `Alt + R`，会触发自动滚轮调距。
 - 自动调距会先重置到 700，再滚动到计算结果对应刻度。
 

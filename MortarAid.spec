@@ -4,8 +4,15 @@
 
 # -*- mode: python ; coding: utf-8 -*-
 
+import argparse
 import sys
 from pathlib import Path
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--onefile", action="store_true", help="Build a standalone EXE.")
+onefile = parser.parse_args().onefile
+project_dir = Path(SPECPATH)
 
 
 def collect_tk_runtime_binaries():
@@ -43,16 +50,16 @@ tk_runtime_binaries = collect_tk_runtime_binaries()
 
 
 a = Analysis(
-    ['main.py'],
+    [str(project_dir / 'main.py')],
     pathex=[],
     binaries=tk_runtime_binaries,
-    datas=[
-        ('img\\guide-step1.png', 'img'),
-        ('img\\guide-step2.png', 'img'),
-        ('img\\github-mark.png', 'img'),
-        ('img\\github-mark.LICENSE.txt', 'img'),
-        ('img\\icon.ico', 'img'),
-    ],
+    datas=[(str(project_dir / 'img' / filename), 'img') for filename in (
+        'guide-step1.png',
+        'guide-step2.png',
+        'github-mark.png',
+        'github-mark.LICENSE.txt',
+        'icon.ico',
+    )],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -62,11 +69,17 @@ a = Analysis(
         'pandas',
         'scipy',
         'matplotlib',
-        'PIL.ImageQt',
+        # PyAutoGUI is used for pointer position and screen size only.
+        'pyscreeze',
+        'mouseinfo',
+        'pymsgbox',
+        'PIL',
+        'pkg_resources',
         'PyQt5',
         'PyQt6',
         'PySide2',
         'PySide6',
+        'pyreadline3',
         'IPython',
         'jupyter',
         'notebook',
@@ -75,12 +88,13 @@ a = Analysis(
     optimize=0,
 )
 pyz = PYZ(a.pure)
+bundled_files = (a.binaries, a.datas) if onefile else ()
 
 exe = EXE(
     pyz,
     a.scripts,
-    [],
-    exclude_binaries=True,
+    *bundled_files,
+    exclude_binaries=not onefile,
     name='MortarAid',
     debug=False,
     bootloader_ignore_signals=False,
@@ -95,15 +109,16 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['img\\icon.ico'],
+    icon=[str(project_dir / 'img' / 'icon.ico')],
 )
 
-coll = COLLECT(
-    exe,
-    a.binaries,
-    a.datas,
-    strip=False,
-    upx=False,
-    upx_exclude=[],
-    name='MortarAid',
-)
+if not onefile:
+    coll = COLLECT(
+        exe,
+        a.binaries,
+        a.datas,
+        strip=False,
+        upx=False,
+        upx_exclude=[],
+        name='MortarAid',
+    )

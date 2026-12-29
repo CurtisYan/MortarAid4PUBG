@@ -2,7 +2,7 @@ import ctypes
 import os
 import sys
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 import webbrowser
 import pyautogui
 import time
@@ -13,7 +13,7 @@ from mortar_tools.hotkey_state import HotkeyStateMachine
 from mortar_tools.i18n_texts import I18N_TEXTS
 from mortar_tools.settings_store import (
     AppSettings,
-    RESULT_HOLD_SECONDS_RANGE,
+    RESULT_HOLD_SECONDS_OPTIONS,
     load_settings,
     resolve_settings_path,
     save_settings,
@@ -99,15 +99,21 @@ class main():
         self.hotkey_state.set_start_combo_max_interval(self.start_combo_max_interval)
         self.title = self.t("window_title")
 
-    def persist_settings(self):
-        save_settings(
-            self.settings_path,
-            AppSettings(
-                language=self.language,
-                start_combo_max_interval=self.start_combo_max_interval,
-                result_hold_seconds=self.result_hold_seconds,
-            ),
-        )
+    def persist_settings(self, **changes):
+        values = {
+            "language": self.language,
+            "start_combo_max_interval": self.start_combo_max_interval,
+            "result_hold_seconds": self.result_hold_seconds,
+        }
+        values.update(changes)
+        try:
+            save_settings(self.settings_path, AppSettings(**values))
+        except OSError:
+            messagebox.showerror(
+                self.t("settings_save_error_title"), self.t("settings_save_error"), parent=self.root
+            )
+            return False
+        return True
 
     def t(self, key, **kwargs):
         text = self.i18n[self.language][key]
@@ -185,9 +191,12 @@ class main():
     def set_language(self, lang):
         if lang not in self.i18n:
             return
+        if not self.persist_settings(language=lang):
+            if self.language_var is not None:
+                self.language_var.set(self.language)
+            return
         self.language = lang
         self.title = self.t("window_title")
-        self.persist_settings()
         self.refresh_ui_texts()
 
     def create_menu(self):
@@ -619,7 +628,7 @@ class main():
         duration_select = ttk.Combobox(
             result_card,
             textvariable=self.result_hold_var,
-            values=tuple(RESULT_HOLD_SECONDS_RANGE),
+            values=RESULT_HOLD_SECONDS_OPTIONS,
             state="readonly",
             font=body_font,
             width=4,
@@ -691,9 +700,12 @@ class main():
         value = float(value)
         if value not in self.start_combo_options:
             return
+        if not self.persist_settings(start_combo_max_interval=value):
+            if self.start_interval_var is not None:
+                self.start_interval_var.set(self.start_combo_max_interval)
+            return
         self.start_combo_max_interval = value
         self.hotkey_state.set_start_combo_max_interval(value)
-        self.persist_settings()
         self.refresh_ui_texts()
 
     def toggle_trigger_help(self):
@@ -703,8 +715,11 @@ class main():
             self.update_window_size_for_page()
 
     def set_result_hold_seconds(self, _event):
-        self.result_hold_seconds = self.result_hold_var.get()
-        self.persist_settings()
+        seconds = self.result_hold_var.get()
+        if seconds not in RESULT_HOLD_SECONDS_OPTIONS or not self.persist_settings(result_hold_seconds=seconds):
+            self.result_hold_var.set(self.result_hold_seconds)
+            return
+        self.result_hold_seconds = seconds
         self.message_label.config(text=self.get_info_text())
 
     def refresh_ui_texts(self):
@@ -980,14 +995,10 @@ class main():
         self._set_overlay_text(window, label, "elevation_value", value=calculator.get_evelation_angle(point))
 
         # calculate final distance
-        self._set_overlay_text(
-            window,
-            label,
-            "distance_value",
-            value=calculator.solve(calculator.evelation_angle, calculator.horizontal_distance),
-        )
-        self.last_solution_value = calculator.result
+        result = calculator.solve(calculator.evelation_angle, calculator.horizontal_distance)
+        self.last_solution_value = result
         self.adjust_deadline = time.monotonic() + self.result_hold_seconds
+        self._set_overlay_text(window, label, "distance_value", value=result)
 
         return "done"
     

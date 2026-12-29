@@ -1,11 +1,13 @@
 import json
 import os
 import sys
+import tempfile
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Iterable
 
 
-RESULT_HOLD_SECONDS_RANGE = range(1, 61)
+RESULT_HOLD_SECONDS_OPTIONS = (5, 8, 10, 15)
 
 
 @dataclass
@@ -69,7 +71,7 @@ def load_settings(path: str, allowed_intervals: Iterable[float]) -> AppSettings:
                 break
 
     seconds = data.get("result_hold_seconds")
-    if type(seconds) is int and seconds in RESULT_HOLD_SECONDS_RANGE:
+    if type(seconds) is int and seconds in RESULT_HOLD_SECONDS_OPTIONS:
         settings.result_hold_seconds = seconds
 
     return settings
@@ -81,12 +83,18 @@ def save_settings(path: str, settings: AppSettings) -> None:
         "start_combo_max_interval": settings.start_combo_max_interval,
         "result_hold_seconds": settings.result_hold_seconds,
     }
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, exist_ok=True)
+    temp_path = None
     try:
-        directory = os.path.dirname(path)
-        if directory:
-            os.makedirs(directory, exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=directory, prefix=".settings-", suffix=".tmp", delete=False
+        ) as f:
+            temp_path = f.name
             json.dump(data, f, ensure_ascii=False, indent=2)
-    except OSError:
-        # Keep app usable even when settings cannot be written.
-        pass
+        os.replace(temp_path, path)
+        temp_path = None
+    finally:
+        if temp_path is not None:
+            with suppress(OSError):
+                os.unlink(temp_path)
