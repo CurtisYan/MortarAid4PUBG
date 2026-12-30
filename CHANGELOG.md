@@ -127,6 +127,21 @@
 
 ---
 
+## 2026-12-31 日修改
+
+#### 修复
+
+- 把两张原版操作截图放回帮助页开头的对应步骤，并以无损 PNG 打包进单文件 EXE。
+- 恢复中英文原理文档的 121 米和 700 米对比截图，修正 GitHub 数学公式排版。
+
+#### 影响文件
+
+- `main.py`
+- `img/guide-step1.png`、`img/guide-step2.png`
+- `docs/theory.md`、`docs/theory.en.md`、`CHANGELOG.md`
+
+---
+
 ## 模板（后续追加）
 
 ## YYYY-MM-DD

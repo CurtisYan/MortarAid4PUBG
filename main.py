@@ -412,6 +412,15 @@ class main():
             self.help_images.append(img)
             tk.Label(inner, image=img, bg=self.ui_colors["surface"]).pack(anchor="w", padx=12, pady=(0, 10))
 
+        add_text(self.t("help_step_group_12"), font=subtitle_font)
+        add_text(self.t("help_step_1"), pady=(0, 4))
+        add_image("guide-step1.png")
+        add_text(self.t("help_step_2"), pady=(0, 4))
+        add_text(self.t("help_step_group_3"), font=subtitle_font)
+        add_text(self.t("help_step_3"), pady=(0, 4))
+        add_image("guide-step2.png")
+        add_text(self.t("help_result"), font=subtitle_font, pady=(0, 12))
+
         add_text(self.t("help_line_start"))
         add_text(self.t("help_line_point"))
         add_text(self.t("help_line_reset"))
@@ -422,14 +431,6 @@ class main():
         add_text(self.t("help_line_config_trigger"))
         add_text(self.t("help_line_config_result_hold"), pady=(0, 10))
         add_text(self.t("help_line_note"), fg=self.ui_colors["muted"], pady=(0, 12))
-        add_text(self.t("help_step_group_12"), font=subtitle_font)
-        add_text(self.t("help_step_1"), pady=(0, 4))
-        add_image("guide-step1.png")
-        add_text(self.t("help_step_2"), pady=(0, 4))
-        add_image("guide-step2.png")
-        add_text(self.t("help_step_group_3"), font=subtitle_font)
-        add_text(self.t("help_step_3"), pady=(0, 10))
-        add_text(self.t("help_result"), font=subtitle_font)
 
         canvas.yview_moveto(0)
 

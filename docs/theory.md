@@ -8,35 +8,37 @@
 首先是斜抛运动方程和仰角的几何关系联立:
 
 ```math
-
 y = - \frac{g}{2v_0^2 \cos^2{\theta}} x^2 + x\tan{\theta}
-
 ```
 
 ```math
-
 \tan{\beta} = \frac{H}{L}
-
 ```
 
 其中 $\theta$ 为迫击炮仰角， $v_0$ 为迫击炮初速度， $g$ 为重力加速度
 
 我们需要的是 $R$ ，也就是本工具测量的值。
 
-![image](../img/image.png)
+![PUBG 测距中的水平距离与仰角示意图](../img/image.png)
 
 如果是低打高，包含仰角 $\beta$
 
-在 PUBG 中，迫击炮最远距离 `700m` 对应的仰角约为 45°（游戏内观察，未经精确测量）。
+在 PUBG 中，游戏内观察到 700 米射程对应的仰角约为 45°，以下是原先的两张对比图。
 
-带入仰角 $\theta = 45°$
+**121 米射程**，仰角较大。
+
+![PUBG 内 121 米射程的迫击炮仰角](../img/121m.png)
+
+**700 米射程**，仰角约为 45°。
+
+![PUBG 内 700 米射程的迫击炮仰角](../img/700m.png)
+
+带入仰角 $\theta = 45^\circ$
 
 有
 
 ```math
-
 R = \frac{v_0^2\sin{2\theta}}{g} = \frac{v_0^2}{g}
-
 ```
 
 $R$ 这里表示理论最大射程（同一水平面下，迫击炮打到的直线距离）
@@ -52,15 +54,17 @@ $R$ 这里表示理论最大射程（同一水平面下，迫击炮打到的直�
 可以得到 $\theta$ 关于 $H$ 和 $L$ 的表达式
 
 ```math
-
 \tan{\theta} = \frac{H}{L - \frac{L^2}{R}}
-
 ```
 
 带回方程可以得到:
 
 ```math
-R = \frac{\frac{HLv_0^2}{g} + L^3 ± \sqrt{(\frac{HLv_0^2}{g}  + L^3)^2 - (H^2 + L^2)(L^4 + \frac{2HLv_0^2}{g})}}{H^2 + L^2}
+\begin{aligned}
+A &= \frac{HLv_0^2}{g} + L^3, \\
+D &= A^2 - (H^2 + L^2)\left(L^4 + \frac{2HLv_0^2}{g}\right), \\
+R &= \frac{A \pm \sqrt{D}}{H^2 + L^2}.
+\end{aligned}
 ```
 
 利用仰角 $\beta$ 的 $\tan{\beta} = \frac{H}{L}$
@@ -71,7 +75,7 @@ R = \frac{\frac{HLv_0^2}{g} + L^3 ± \sqrt{(\frac{HLv_0^2}{g}  + L^3)^2 - (H^2 +
 
 
 ```math
-R = \frac{L + tan{\beta}(M - \sqrt{M^2 - 2LM\tan{\beta} - L^2})}{\tan^2{\beta} + 1}
+R = \frac{L + \tan{\beta}(M - \sqrt{M^2 - 2LM\tan{\beta} - L^2})}{\tan^2{\beta} + 1}
 ```
 
 问题最终转为，已知水平距离 $L$ 和目标仰角 $\beta$ 求迫击炮应该设置的值 $R$
