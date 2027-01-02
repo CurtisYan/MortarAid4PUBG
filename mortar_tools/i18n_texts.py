@@ -68,7 +68,7 @@ I18N_TEXTS = {
         "menu_trigger_window_value": "{value:.1f}秒",
         "settings_help": "说明",
         "settings_adjust_hotkey": "自动调距快捷键",
-        "menu_result_hold": "结果保留时长",
+        "menu_result_hold": "结果保留",
         "result_hold_unit": "秒",
         "settings_title": "设置",
         "settings_save_error_title": "无法保存设置",

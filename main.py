@@ -32,8 +32,8 @@ class main():
         689, 691, 693, 695, 696, 697, 698, 699, 699, 700, 700,
     )
     RESET_TO_MAX_SCROLL_STEPS = 170
-    RESET_SCROLL_INTERVAL = 0.01
-    ADJUST_SCROLL_INTERVAL = 0.02
+    RESET_SCROLL_INTERVAL = 0.002
+    ADJUST_SCROLL_INTERVAL = 0.005
     PROJECT_URL = "https://github.com/CurtisYan/MortarAid4PUBG"
     DOWNLOAD_URL = "https://curtisyan.lanzouu.com/b00wo9rdmj"
     DOWNLOAD_PASSWORD = "1234"
@@ -939,7 +939,7 @@ class main():
             mouse.wheel(-1)
             time.sleep(self.RESET_SCROLL_INTERVAL)
 
-        time.sleep(0.15)
+        time.sleep(0.03)
         full_steps, fractional_step = scroll_plan
         if full_steps <= 0 and fractional_step <= 0:
             return

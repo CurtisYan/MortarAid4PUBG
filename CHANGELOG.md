@@ -170,10 +170,12 @@
 #### 优化
 
 - 自动调距快捷键和结果保留时间放入同一行，使用加粗选中圆圈和键帽显示 R、Alt + R。
+- 自动调距复位间隔缩短至 2 毫秒，调距间隔缩短至 5 毫秒，阶段等待缩短至 30 毫秒。
+- 设置文案缩短为“结果保留”，减少同一行的占用。
 
 #### 影响文件
 
-- main.py、README.md、README.en.md、CHANGELOG.md
+- main.py、mortar_tools/i18n_texts.py、README.md、README.en.md、CHANGELOG.md
 
 ---
 
