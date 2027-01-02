@@ -13,9 +13,9 @@ A PUBG mortar ranging tool that uses the map scale and corrects for in-game elev
 | `Alt + Q` | Start or exit measurement |
 | `Alt + left mouse button` | Mark a point |
 | `Alt + right mouse button` | Restart marking |
-| `Alt + R` | Automatically set the in-game mortar scale while the result is visible |
+| `R / Alt + R` | Automatically set the in-game mortar scale while the result is visible |
 
-Open **Settings** to change the language, the Alt + Q trigger window (0.3, 0.5, or 0.8 seconds), or the Alt + R result window (5, 8, 10, or 15 seconds, default 5). The last setting controls both how long the result stays visible and how long Alt + R is available. Changes are saved automatically.
+Open **Settings** to change the language, the Alt + Q trigger window (0.3, 0.5, or 0.8 seconds), or the R / Alt + R result window (5, 8, 10, or 15 seconds, default 5). The last setting controls both how long the result stays visible and how long R / Alt + R is available. Changes are saved automatically.
 
 If the shortcuts fail to register, try right-clicking the app icon and choosing **Run as administrator**.
 
@@ -26,6 +26,10 @@ If the shortcuts fail to register, try right-clicking the app icon and choosing 
    ![Marking the map scale](img/guide-step1.png)
 
 2. Mark your position and the target position on the map.
-3. Mount the mortar in the game and press `Tab` or `Esc` to show the cursor. Mark the target icon on screen. When the result appears, press `Alt + R` to apply it.
+3. Mount the mortar in the game and press `Tab` or `Esc` to show the cursor. Mark the target icon on screen. When the result appears, press `R / Alt + R` to apply it.
 
    ![Marking the in-game target icon](img/guide-step2.png)
+
+Choose R or Alt + R in Settings. The first-run default is R. Close the map or inventory before adjusting. The tool resets to 700 m, then selects the nearest full calibrated scale.
+
+Only the fifth point's vertical coordinate is used to estimate elevation. This assumes a level screen center and the calibrated field of view. Camera pitch affects the estimate.

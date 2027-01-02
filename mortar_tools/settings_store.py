@@ -17,6 +17,7 @@ class AppSettings:
     language: str = "en"
     start_combo_max_interval: float = 0.5
     result_hold_seconds: int = 5
+    adjust_hotkey: str = "r"
 
 
 def _resolve_legacy_settings_path() -> str:
@@ -75,6 +76,10 @@ def load_settings(path: str, allowed_intervals: Iterable[float]) -> AppSettings:
     seconds = data.get("result_hold_seconds")
     if type(seconds) is int and seconds in RESULT_HOLD_SECONDS_OPTIONS:
         settings.result_hold_seconds = seconds
+
+    hotkey = data.get("adjust_hotkey")
+    if hotkey in ("r", "alt+r"):
+        settings.adjust_hotkey = hotkey
 
     return settings
 

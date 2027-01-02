@@ -1,5 +1,6 @@
 import ctypes
 import math
+import threading
 import os
 import sys
 import tkinter as tk
@@ -31,8 +32,8 @@ class main():
         689, 691, 693, 695, 696, 697, 698, 699, 699, 700, 700,
     )
     RESET_TO_MAX_SCROLL_STEPS = 170
-    RESET_SCROLL_INTERVAL = 0.002
-    ADJUST_SCROLL_INTERVAL = 0.005
+    RESET_SCROLL_INTERVAL = 0.01
+    ADJUST_SCROLL_INTERVAL = 0.02
     PROJECT_URL = "https://github.com/CurtisYan/MortarAid4PUBG"
     DOWNLOAD_URL = "https://curtisyan.lanzouu.com/b00wo9rdmj"
     DOWNLOAD_PASSWORD = "1234"
@@ -70,6 +71,8 @@ class main():
         self.language_var = None
         self.start_interval_var = None
         self.result_hold_var = None
+        self.adjust_hotkey_var = None
+        self.adjust_lock = threading.Lock()
         self.help_images = []
         self.settings_path = resolve_settings_path()
         self.i18n = I18N_TEXTS
@@ -100,6 +103,7 @@ class main():
             self.language = settings.language
         self.start_combo_max_interval = settings.start_combo_max_interval
         self.result_hold_seconds = settings.result_hold_seconds
+        self.adjust_hotkey = settings.adjust_hotkey
         self.hotkey_state.set_start_combo_max_interval(self.start_combo_max_interval)
         self.title = self.t("window_title")
 
@@ -115,6 +119,7 @@ class main():
 
     def t(self, key, **kwargs):
         text = self.i18n[self.language][key]
+        kwargs.setdefault("hotkey", self.adjust_hotkey.upper().replace("+", " + "))
         if kwargs:
             return text.format(**kwargs)
         return text
@@ -256,6 +261,7 @@ class main():
         self.language_var = tk.StringVar(value=self.language)
         self.start_interval_var = tk.DoubleVar(value=self.start_combo_max_interval)
         self.result_hold_var = tk.IntVar(value=self.result_hold_seconds)
+        self.adjust_hotkey_var = tk.StringVar(value=self.adjust_hotkey)
 
     def add_project_links(self, parent):
         row = tk.Frame(parent, bg=self.ui_colors["surface"])
@@ -616,6 +622,18 @@ class main():
                 pady=9,
             ).pack(fill="x")
 
+        hotkey_row = tk.Frame(content_area, bg=self.ui_colors["surface"], padx=12, pady=10)
+        hotkey_row.pack(fill="x", pady=(0, 10))
+        tk.Label(hotkey_row, text=self.t("settings_adjust_hotkey"), font=body_font,
+                 bg=self.ui_colors["surface"]).pack(side="left")
+        for hotkey in ("r", "alt+r"):
+            tk.Radiobutton(
+                hotkey_row, text=hotkey.upper().replace("+", " + "),
+                value=hotkey, variable=self.adjust_hotkey_var,
+                command=self.set_adjust_hotkey, font=body_font,
+                bg=self.ui_colors["surface"],
+            ).pack(side="left", padx=8)
+
         result_card = tk.Frame(
             content_area,
             bg=self.ui_colors["surface"],
@@ -731,6 +749,15 @@ class main():
         self.result_hold_seconds = seconds
         self.message_label.config(text=self.get_info_text())
 
+    def set_adjust_hotkey(self):
+        hotkey = self.adjust_hotkey_var.get()
+        if hotkey not in ("r", "alt+r") or not self.persist_settings(adjust_hotkey=hotkey):
+            self.adjust_hotkey_var.set(self.adjust_hotkey)
+            return
+        self.adjust_hotkey = hotkey
+        self.prev_adjust_combo_down = True
+        self.refresh_ui_texts()
+
     def refresh_ui_texts(self):
         if self.root is not None:
             self.root.title(self.t("window_title"))
@@ -831,7 +858,7 @@ class main():
         if self.use_windows_key_polling:
             alt_down = self._is_vk_down(0x12)
             q_down = self._is_vk_down(ord("Q"))
-            adjust_combo_down = alt_down and self._is_vk_down(ord("R"))
+            adjust_combo_down = self._is_vk_down(ord("R")) and (self.adjust_hotkey == "r" or alt_down)
 
             if alt_down and not self.prev_alt_down:
                 self.on_alt_press(None)
@@ -874,9 +901,16 @@ class main():
         self.hotkey_state.on_q_release()
 
     def on_adjust_hotkey(self):
-        if time.monotonic() >= self.adjust_deadline:
+        if time.monotonic() >= self.adjust_deadline or not self.adjust_lock.acquire(blocking=False):
             return
-        self.apply_auto_scroll_to_last_solution()
+        try:
+            self.apply_auto_scroll_to_last_solution()
+        finally:
+            self.adjust_lock.release()
+
+    def on_adjust_key_press(self, _event):
+        if self.adjust_hotkey == "r" or self.is_modifier_pressed():
+            self.on_adjust_hotkey()
 
     def apply_auto_scroll_to_last_solution(self):
         scroll_plan = self._get_scroll_plan_from_solution(self.last_solution_value)
@@ -888,6 +922,7 @@ class main():
             mouse.wheel(-1)
             time.sleep(self.RESET_SCROLL_INTERVAL)
 
+        time.sleep(0.15)
         full_steps, fractional_step = scroll_plan
         if full_steps <= 0 and fractional_step <= 0:
             return
@@ -908,32 +943,8 @@ class main():
         if not math.isfinite(value) or value <= 0:
             return None
 
-        rounded_value = int(round(value))
-        min_value = self.PJP_SCALE[0]
-        max_value = self.PJP_SCALE[-1]
-        rounded_value = max(min_value, min(max_value, rounded_value))
-
-        if rounded_value in self.PJP_SCALE:
-            return self._get_scroll_steps_from_default(rounded_value), 0.0
-
-        for index in range(len(self.PJP_SCALE) - 1):
-            lower = self.PJP_SCALE[index]
-            upper = self.PJP_SCALE[index + 1]
-            if not (lower <= rounded_value <= upper):
-                continue
-
-            interval = upper - lower
-            if interval <= 0:
-                continue
-
-            full_steps = self._get_scroll_steps_from_default(upper)
-            fractional_step = round((upper - rounded_value) / interval, 1)
-            if fractional_step >= 1.0:
-                full_steps += 1
-                fractional_step = 0.0
-            return full_steps, max(0.0, fractional_step)
-
-        return self._get_scroll_steps_from_default(max_value), 0.0
+        target = min(self.PJP_SCALE, key=lambda scale: abs(scale - value))
+        return self._get_scroll_steps_from_default(target), 0.0
 
     def _get_scroll_steps_from_default(self, target_value):
         for index, candidate in enumerate(self.pjp_scroll_sequence):
@@ -1070,14 +1081,16 @@ class main():
         if self.use_windows_key_polling:
             self.prev_alt_down = self._is_vk_down(0x12)
             self.prev_q_down = self._is_vk_down(ord("Q"))
-            self.prev_adjust_combo_down = self.prev_alt_down and self._is_vk_down(ord("R"))
+            self.prev_adjust_combo_down = self._is_vk_down(ord("R")) and (
+                self.adjust_hotkey == "r" or self.prev_alt_down
+            )
         else:
             keyboard.add_hotkey(self.reset_hotkey, self.request_reset)
             keyboard.on_press_key(self.point_modifier, self.on_alt_press)
             keyboard.on_release_key(self.point_modifier, self.on_alt_release)
             keyboard.on_press_key("q", self.on_q_press)
             keyboard.on_release_key("q", self.on_q_release)
-            keyboard.add_hotkey("alt+r", self.on_adjust_hotkey)
+            keyboard.on_press_key("r", self.on_adjust_key_press)
 
         # create UI
         self.root = tk.Tk()

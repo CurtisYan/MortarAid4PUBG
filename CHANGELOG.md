@@ -142,6 +142,25 @@
 
 ---
 
+## 2027-01-02 日修改
+
+#### 修复
+
+- 放慢自动滚轮事件并在复位后等待，按最近完整刻度调距，避免依赖小数滚轮输入。
+- 增加自动调距互斥保护。
+
+#### 新增
+
+- 设置可选择 R 或 Alt + R，首次使用默认 R，选择持久化保存。
+- README 补充关闭地图或背包后调距，并说明第五点纵坐标估算的前提。
+
+#### 影响文件
+
+- main.py、mortar_tools/settings_store.py、mortar_tools/i18n_texts.py
+- README.md、README.en.md、docs/development.md、docs/development.en.md、CHANGELOG.md
+
+---
+
 ## 模板（后续追加）
 
 ## YYYY-MM-DD

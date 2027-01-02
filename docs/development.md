@@ -56,16 +56,16 @@ Compress-Archive -Path .\dist\MortarAid\* -DestinationPath .\dist\MortarAid-win6
 - 按住 Alt 并左键，记录鼠标屏幕坐标。
 - 按步骤采集比例尺点、测距点和仰角点。
 
-### 5) 结果窗口内快速调距（Alt + R）
+### 5) 结果窗口内快速调距（R / Alt + R）
 
 - 最终距离计算完成后，结果窗口显示 `result_hold_seconds` 秒（5、8、10 或 15 秒，默认 5 秒）。
-- 结果显示期间按 `Alt + R`，会触发自动滚轮调距。
+- 结果显示期间按 `R / Alt + R`，会触发自动滚轮调距。
 - 自动调距会先重置到 700，再滚动到计算结果对应刻度。
 
 ### 6) 设置页与设置持久化
 
 - 主窗口是“首页/设置页/帮助页”单窗口切换。
-- 设置页可修改语言、Alt + Q 触发窗口和 Alt + R 结果保留时长。
+- 设置页可修改语言、Alt + Q 触发窗口和 R / Alt + R 结果保留时长。
 - Windows 下配置写入 `%APPDATA%/MortarAid/settings.json`。
 - 若新路径不存在，会兜底读取旧版根目录 `settings.json`。
 - `settings.json` 建议仅用于本机运行配置，不参与协作合并。

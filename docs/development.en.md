@@ -44,7 +44,7 @@ Compress-Archive -Path .\dist\MortarAid\* -DestinationPath .\dist\MortarAid-win6
   - multiple Alt+Q: treated as misfire, no exit.
 - After 1.5s, Alt+Q exits immediately.
 
-### 3) Reset During Flow (Alt + Right)
+### 3) Reset During Flow (R / Alt + Right)
 
 - Sets reset_requested = True.
 - Current step stops and restarts from scale step 1.
@@ -54,15 +54,15 @@ Compress-Archive -Path .\dist\MortarAid\* -DestinationPath .\dist\MortarAid-win6
 - Records mouse coordinates.
 - Collects scale points, distance points, and elevation point.
 
-### 5) Quick Adjust in Result Window (Alt + R)
+### 5) Quick Adjust in Result Window (R / Alt + R)
 
 - The result is visible for `result_hold_seconds` (5, 8, 10, or 15 seconds, default 5).
-- Press `Alt + R` while the result is visible to auto-scroll.
+- Press `R / Alt + R` while the result is visible to auto-scroll.
 - Auto-scroll resets to 700 first, then scrolls to target scale.
 
 ### 6) Settings Persistence
 
 - The main window switches between Home, Settings, and Help.
-- Settings controls the language, Alt + Q trigger window, and Alt + R result window.
+- Settings controls the language, Alt + Q trigger window, and R / Alt + R result window.
 - On Windows, saved to %APPDATA%/MortarAid/settings.json.
 - Falls back to legacy root settings.json if needed.
