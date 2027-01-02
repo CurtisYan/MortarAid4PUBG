@@ -622,18 +622,6 @@ class main():
                 pady=9,
             ).pack(fill="x")
 
-        hotkey_row = tk.Frame(content_area, bg=self.ui_colors["surface"], padx=12, pady=10)
-        hotkey_row.pack(fill="x", pady=(0, 10))
-        tk.Label(hotkey_row, text=self.t("settings_adjust_hotkey"), font=body_font,
-                 bg=self.ui_colors["surface"]).pack(side="left")
-        for hotkey in ("r", "alt+r"):
-            tk.Radiobutton(
-                hotkey_row, text=hotkey.upper().replace("+", " + "),
-                value=hotkey, variable=self.adjust_hotkey_var,
-                command=self.set_adjust_hotkey, font=body_font,
-                bg=self.ui_colors["surface"],
-            ).pack(side="left", padx=8)
-
         result_card = tk.Frame(
             content_area,
             bg=self.ui_colors["surface"],
@@ -646,9 +634,34 @@ class main():
         )
         result_card.pack(fill="x", pady=(0, 10))
         tk.Label(
+            result_card, text=self.t("settings_adjust_hotkey"), font=body_font,
+            bg=self.ui_colors["surface"], fg=self.ui_colors["title"],
+        ).pack(side="left", padx=(0, 8))
+        for hotkey in ("r", "alt+r"):
+            selected = self.adjust_hotkey == hotkey
+            option = tk.Frame(result_card, bg=self.ui_colors["surface"], cursor="hand2")
+            option.pack(side="left", padx=(0, 10))
+            indicator = tk.Canvas(
+                option, width=22, height=22, highlightthickness=0,
+                bg=self.ui_colors["surface"],
+            )
+            indicator.pack(side="left", padx=(0, 4))
+            indicator.create_oval(3, 3, 19, 19, width=3, outline=self.ui_colors["accent"])
+            if selected:
+                indicator.create_oval(7, 7, 15, 15, width=0, fill=self.ui_colors["accent"])
+            keycap = tk.Label(
+                option, text=hotkey.upper().replace("+", " + "),
+                font=("Consolas", 11, "bold"), relief="solid", bd=1, padx=7, pady=3,
+                bg=self.ui_colors["accent_soft"] if selected else self.ui_colors["surface_alt"],
+                fg=self.ui_colors["accent"] if selected else self.ui_colors["text"],
+            )
+            keycap.pack(side="left")
+            for widget in (option, indicator, keycap):
+                widget.bind("<Button-1>", lambda _event, value=hotkey: self.select_adjust_hotkey(value))
+        tk.Label(
             result_card,
             text=self.t("menu_result_hold"),
-            font=section_title_font,
+            font=body_font,
             fg=self.ui_colors["title"],
             bg=self.ui_colors["surface"],
         ).pack(side="left")
@@ -757,6 +770,10 @@ class main():
         self.adjust_hotkey = hotkey
         self.prev_adjust_combo_down = True
         self.refresh_ui_texts()
+
+    def select_adjust_hotkey(self, hotkey):
+        self.adjust_hotkey_var.set(hotkey)
+        self.set_adjust_hotkey()
 
     def refresh_ui_texts(self):
         if self.root is not None:
@@ -933,7 +950,12 @@ class main():
             time.sleep(self.ADJUST_SCROLL_INTERVAL)
 
         if fractional_step > 0:
-            mouse.wheel(fractional_step)
+            if self.use_windows_key_polling:
+                # Send integer wheel units directly to avoid float truncation in mouse.wheel.
+                delta = round(fractional_step * 120)
+                ctypes.windll.user32.mouse_event(0x0800, 0, 0, delta, 0)
+            else:
+                mouse.wheel(fractional_step)
 
     def _get_scroll_plan_from_solution(self, value):
         if value is None:
@@ -943,8 +965,15 @@ class main():
         if not math.isfinite(value) or value <= 0:
             return None
 
-        target = min(self.PJP_SCALE, key=lambda scale: abs(scale - value))
-        return self._get_scroll_steps_from_default(target), 0.0
+        value = max(self.PJP_SCALE[0], min(self.PJP_SCALE[-1], value))
+        if value in self.pjp_scroll_sequence:
+            return self._get_scroll_steps_from_default(value), 0.0
+        for index, (upper, lower) in enumerate(zip(self.pjp_scroll_sequence, self.pjp_scroll_sequence[1:])):
+            if lower < value < upper:
+                wheel_units = round((upper - value) / (upper - lower) * 120)
+                carry, remainder = divmod(wheel_units, 120)
+                return index + carry, remainder / 120
+        return None
 
     def _get_scroll_steps_from_default(self, target_value):
         for index, candidate in enumerate(self.pjp_scroll_sequence):

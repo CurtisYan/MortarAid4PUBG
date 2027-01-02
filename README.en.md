@@ -30,6 +30,6 @@ If the shortcuts fail to register, try right-clicking the app icon and choosing 
 
    ![Marking the in-game target icon](img/guide-step2.png)
 
-Choose R or Alt + R in Settings. The first-run default is R. Close the map or inventory before adjusting. The tool resets to 700 m, then selects the nearest full calibrated scale.
+Choose R or Alt + R in Settings. The first-run default is R. Close the map or inventory before adjusting. The tool resets to 700 m, then interpolates the scale table using whole and fractional wheel steps.
 
 Only the fifth point's vertical coordinate is used to estimate elevation. This assumes a level screen center and the calibrated field of view. Camera pitch affects the estimate.
